@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedIn Hiring CRM</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>Hiring Extractor CRM</h1>
+        <div class="actions">
+            <button id="btnSettings">Settings</button>
+            <button id="btnExportAll">Export All CSV</button>
+        </div>
+    </header>
+
+    <div class="metrics-container" id="metricsCards">
+        <!-- populated dynamically -->
+    </div>
+
+    <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Search companies, roles, tags, etc...">
+        <div class="sort-controls">
+            <label>Sort:</label>
+            <select id="sortSelect">
+                <option value="newest">Newest</option>
+                <option value="payout">Payout (High)</option>
+                <option value="company">Company (A-Z)</option>
+            </select>
+        </div>
+        <div class="bulk-actions">
+            <button id="btnExportSelected">Export Selected</button>
+            <button id="btnCopyEmails">Copy Emails</button>
+            <button id="btnSendN8n">Send to n8n</button>
+            <button id="btnSendEmail">Send Email</button>
+            <button id="btnMergeDuplicates" style="background:#f59e0b;">Merge Duplicates</button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="selectAll"></th>
+                    <th>Company</th>
+                    <th>Role</th>
+                    <th>Emails</th>
+                    <th>Phones</th>
+                    <th>Links</th>
+                    <th>Payout</th>
+                    <th>Posted At</th>
+                    <th>Tags</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>View</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- rows -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        <button id="btnPrev">Previous</button>
+        <span id="pageInfo">Page 1 of 1</span>
+        <button id="btnNext">Next</button>
+    </div>
+
+    <div id="viewModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h2 id="modalCompany">Company</h2>
+            <p id="modalRole">Role</p>
+            <div id="modalMeta" class="modal-meta"></div>
+            <div id="modalLinks" class="modal-links"></div>
+            <hr>
+            <pre id="modalPost"></pre>
+            <div class="modal-footer">
+                <button id="btnOpenPost" class="btn-open" style="display:none">Open Post</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="closeSettings">&times;</span>
+            <h2>Settings</h2>
+            <div style="margin: 15px 0;">
+                <label style="display:block;color:#aaa;margin-bottom:5px;">n8n Webhook URL</label>
+                <input type="text" id="settingsWebhook" placeholder="https://your-n8n-instance.com/webhook/..." style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
+            </div>
+            <div style="margin: 15px 0;">
+                <label style="display:block;color:#aaa;margin-bottom:5px;">Email Server URL</label>
+                <input type="text" id="settingsEmailUrl" placeholder="https://git-railway-account-production.up.railway.app" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
+                <p style="color:#666;font-size:12px;margin-top:4px;">Run <code>npm start</code> in mailer/ for local, or deploy api/ to Vercel</p>
+            </div>
+            <div style="text-align:right;">
+                <button id="btnSaveSettings">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Email Modal -->
+    <div id="sendEmailModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="closeSendEmail">&times;</span>
+            <h2>Send Email to All Contacts</h2>
+            <p style="margin: 10px 0; color: #aaa;" id="emailCount"></p>
+
+            <!-- Auto-Fill Buttons -->
+            <div style="margin-bottom:12px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btnAutoFill" style="
+                    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+                    color: #fff;
+                    border: none;
+                    padding: 9px 18px;
+                    border-radius: 6px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: opacity 0.2s;
+                " title="Auto-fill internship application">
+                    ⚡ Internship Apply
+                </button>
+                <button id="btnAutoFillFullStack" style="
+                    background: linear-gradient(135deg, #059669, #10b981);
+                    color: #fff;
+                    border: none;
+                    padding: 9px 18px;
+                    border-radius: 6px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: opacity 0.2s;
+                " title="Auto-fill full stack developer application">
+                    💻 Full Stack Apply
+                </button>
+            </div>
+
+            <input type="text" id="emailSubject" placeholder="Subject" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;margin-bottom:10px;">
+            <textarea id="emailBody" placeholder="Message body..." style="width:100%;height:200px;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;resize:vertical;font-family:inherit;"></textarea>
+            <div style="margin-top:10px;text-align:right;">
+                <button id="btnSendEmailsSubmit" style="background:#25D366;">Send to All</button>
+            </div>
+            <div id="emailProgress" style="margin-top:10px;color:#aaa;font-size:14px;"></div>
+        </div>
+    </div>
+
+    <script src="../libs/xlsx.full.min.js"></script>
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>
