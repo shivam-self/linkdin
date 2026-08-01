@@ -11,6 +11,7 @@ import { join } from 'path';
 
 const RECIPIENTS_FILE = join(dirname(fileURLToPath(import.meta.url)), 'recipients.json');
 const RESULTS_FILE = join(dirname(fileURLToPath(import.meta.url)), 'results.json');
+const SENT_EMAILS_FILE = join(dirname(fileURLToPath(import.meta.url)), 'sent_emails.json');
 
 // ─── In-Memory Log Store ───────────────────────────────────────────────────
 const LOG_STORE = [];
@@ -69,6 +70,17 @@ function readResults() {
 function writeResults(data) {
   writeFileSync(RESULTS_FILE, JSON.stringify(data, null, 2));
 }
+
+function readSentEmails() {
+  if (!existsSync(SENT_EMAILS_FILE)) return {};
+  return JSON.parse(readFileSync(SENT_EMAILS_FILE, 'utf-8'));
+}
+
+function writeSentEmails(data) {
+  writeFileSync(SENT_EMAILS_FILE, JSON.stringify(data, null, 2));
+}
+
+const sentEmailsMap = readSentEmails();
 
 // ─── Express Setup ────────────────────────────────────────────────────────
 const app = express();
@@ -261,9 +273,18 @@ app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
     targetEmails = [...new Set(matched)];
   }
 
+  const originalCount = targetEmails?.length || 0;
+  if (targetEmails?.length) {
+    targetEmails = targetEmails.filter(e => !sentEmailsMap[e]);
+  }
+
   if (!targetEmails?.length) {
-    log('WARN', 'send-emails called with 0 recipients');
-    return res.status(400).json({ error: 'No recipients found. Provide emails array or categories to filter.' });
+    log('WARN', 'send-emails called with 0 recipients or all already sent');
+    return res.status(400).json({ error: 'No recipients found or all requested emails have already been sent.' });
+  }
+  
+  if (originalCount > targetEmails.length) {
+    log('INFO', `Skipped ${originalCount - targetEmails.length} emails that were already sent`);
   }
 
   const labelPrefix = buildSubjectLabel(matchedCategories);
@@ -290,6 +311,9 @@ app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
         const info = await sendEmail({ to: email, subject: finalSubject, text: body });
         log('OK', `Sent to ${email}`, { messageId: info.messageId });
         results.push({ email, status: 'sent', messageId: info.messageId });
+        
+        sentEmailsMap[email] = new Date().toISOString();
+        writeSentEmails(sentEmailsMap);
       } catch (err) {
         log('ERROR', `Failed to send to ${email}`, { error: err.message, code: err.code });
         results.push({ email, status: 'failed', error: err.message });
