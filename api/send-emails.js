@@ -5,14 +5,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { emails, subject, body } = req.body;
+  const { emails, subject, body, emailUser, emailPass } = req.body;
 
   if (!emails?.length || !subject || !body) {
     return res.status(400).json({ error: 'Missing required fields: emails, subject, body' });
   }
 
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    return res.status(500).json({ error: 'EMAIL_USER and EMAIL_PASS not configured' });
+  const user = emailUser || process.env.EMAIL_USER;
+  const pass = emailPass || process.env.EMAIL_PASS;
+
+  if (!user || !pass) {
+    return res.status(500).json({ error: 'Email credentials not provided and no default configured.' });
   }
 
   const transporter = nodemailer.createTransport({
@@ -20,8 +23,8 @@ export default async function handler(req, res) {
     pool: true,
     maxConnections: 1,
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
+      user: user,
+      pass: pass,
     },
   });
 
@@ -29,7 +32,7 @@ export default async function handler(req, res) {
   for (const email of emails) {
     try {
       await transporter.sendMail({
-        from: process.env.EMAIL_USER,
+        from: user,
         to: email,
         subject,
         text: body,

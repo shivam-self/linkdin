@@ -127,9 +127,26 @@ transporter.verify((err, success) => {
 });
 
 // ─── Unified Send Function ────────────────────────────────────────────────────
-async function sendEmail({ to, subject, text, from }) {
-  const fromAddr = from || process.env.EMAIL_USER;
-  const info = await transporter.sendMail({ from: fromAddr, to, subject, text });
+async function sendEmail({ to, subject, text, from, user, pass }) {
+  const authUser = user || process.env.EMAIL_USER;
+  const authPass = pass || process.env.EMAIL_PASS;
+  
+  if (!authUser || !authPass) {
+    throw new Error('Email credentials not provided and no default configured.');
+  }
+
+  const localTransporter = nodemailer.createTransport({
+    service: 'gmail',
+    pool: true,
+    maxConnections: 1,
+    auth: {
+      user: authUser,
+      pass: authPass,
+    },
+  });
+
+  const fromAddr = from || authUser;
+  const info = await localTransporter.sendMail({ from: fromAddr, to, subject, text });
   return { messageId: info.messageId, response: info.response };
 }
 
@@ -252,7 +269,7 @@ app.get('/stats', (req, res) => {
 
 // ─── Send Emails ──────────────────────────────────────────────────────────
 app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
-  const { emails, categories, subject, body } = req.body;
+  const { emails, categories, subject, body, emailUser, emailPass } = req.body;
 
   if (!subject || !body) {
     return res.status(400).json({ error: 'Missing required fields: subject, body' });
@@ -308,7 +325,7 @@ app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
     for (const email of targetEmails) {
       try {
         log('INFO', `Sending to: ${email}`);
-        const info = await sendEmail({ to: email, subject: finalSubject, text: body });
+        const info = await sendEmail({ to: email, subject: finalSubject, text: body, user: emailUser, pass: emailPass });
         log('OK', `Sent to ${email}`, { messageId: info.messageId });
         results.push({ email, status: 'sent', messageId: info.messageId });
         

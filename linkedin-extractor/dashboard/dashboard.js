@@ -135,6 +135,8 @@ function bindEvents() {
     document.getElementById('btnSettings').addEventListener('click', () => {
         document.getElementById('settingsWebhook').value = state.settings.webhook || '';
         document.getElementById('settingsEmailUrl').value = state.settings.emailServerUrl || 'https://git-railway-account-production.up.railway.app';
+        document.getElementById('settingsEmailUser').value = state.settings.emailUser || '';
+        document.getElementById('settingsEmailPass').value = state.settings.emailPass || '';
         document.getElementById('settingsModal').classList.remove('hidden');
     });
 
@@ -145,6 +147,8 @@ function bindEvents() {
     document.getElementById('btnSaveSettings').addEventListener('click', async () => {
         state.settings.webhook = document.getElementById('settingsWebhook').value.trim();
         state.settings.emailServerUrl = document.getElementById('settingsEmailUrl').value.trim();
+        state.settings.emailUser = document.getElementById('settingsEmailUser').value.trim();
+        state.settings.emailPass = document.getElementById('settingsEmailPass').value.trim();
         await storage.saveSettings(state.settings);
         document.getElementById('settingsModal').classList.add('hidden');
         showToast('Settings saved');
@@ -265,10 +269,17 @@ Shivam Gupta
         progress.textContent = `⏳ Sending via ${serverUrl} ...`;
 
         try {
+            const payload = {
+                emails: allEmails,
+                subject,
+                body,
+                emailUser: state.settings.emailUser || '',
+                emailPass: state.settings.emailPass || ''
+            };
             const res = await fetch(`${serverUrl}/send-emails`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emails: allEmails, subject, body }),
+                body: JSON.stringify(payload),
             });
             const data = await res.json();
             if (!res.ok && res.status !== 202) throw new Error(data.error || 'Server error');

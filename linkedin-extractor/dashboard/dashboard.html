@@ -93,9 +93,18 @@
                 <input type="text" id="settingsWebhook" placeholder="https://your-n8n-instance.com/webhook/..." style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
             </div>
             <div style="margin: 15px 0;">
-                <label style="display:block;color:#aaa;margin-bottom:5px;">Email Server URL</label>
-                <input type="text" id="settingsEmailUrl" placeholder="https://git-railway-account-production.up.railway.app" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
+                <label style="display:block;color:#aaa;margin-bottom:5px;">Email Server URL (Backend)</label>
+                <input type="text" id="settingsEmailUrl" placeholder="https://your-vercel-app.vercel.app" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
                 <p style="color:#666;font-size:12px;margin-top:4px;">Run <code>npm start</code> in mailer/ for local, or deploy api/ to Vercel</p>
+            </div>
+            <div style="margin: 15px 0;">
+                <label style="display:block;color:#aaa;margin-bottom:5px;">Email Address (Gmail)</label>
+                <input type="text" id="settingsEmailUser" placeholder="your.email@gmail.com" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
+            </div>
+            <div style="margin: 15px 0;">
+                <label style="display:block;color:#aaa;margin-bottom:5px;">App Password</label>
+                <input type="password" id="settingsEmailPass" placeholder="xxxx xxxx xxxx xxxx" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;">
+                <p style="color:#666;font-size:12px;margin-top:4px;">Use a 16-digit Google App Password, not your normal password.</p>
             </div>
             <div style="text-align:right;">
                 <button id="btnSaveSettings">Save</button>
