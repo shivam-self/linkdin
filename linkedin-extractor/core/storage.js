@@ -33,6 +33,13 @@ export const storage = {
     async saveSettings(settings) {
         await chrome.storage.local.set({ settings });
     },
+    async loadSentEmails() {
+        const data = await this.loadAll();
+        return data.sentEmails || [];
+    },
+    async saveSentEmails(sentEmails) {
+        await chrome.storage.local.set({ sentEmails });
+    },
     async cleanup() {
         const data = await this.loadAll();
         const now = Date.now();

@@ -24,6 +24,7 @@ export const JobSchema = {
 
 export const RootSchema = {
     jobs: [],
+    sentEmails: [],
     settings: {
         webhook: "",
         emailServerUrl: "http://localhost:3457",

@@ -266,7 +266,18 @@ Shivam Gupta
         const progress = document.getElementById('emailProgress');
         const serverUrl = state.settings.emailServerUrl || 'http://localhost:3457';
 
-        progress.textContent = `⏳ Sending via ${serverUrl} ...`;
+        let sentHistory = await storage.loadSentEmails();
+        const sentHistorySet = new Set(sentHistory.map(e => typeof e === 'string' ? e : e.email));
+        
+        const targetEmails = allEmails.filter(e => !sentHistorySet.has(e));
+        const skipped = allEmails.length - targetEmails.length;
+        
+        if (targetEmails.length === 0) {
+            progress.textContent = `✅ All ${allEmails.length} selected emails have already been sent previously!`;
+            return showToast('All selected emails have already been sent.');
+        }
+
+        progress.textContent = `⏳ Sending to ${targetEmails.length} emails (Skipped ${skipped}) via ${serverUrl} ...`;
 
         try {
             let endpoint = serverUrl.replace(/\/$/, '');
@@ -275,7 +286,7 @@ Shivam Gupta
             }
             
             const payload = {
-                emails: allEmails,
+                emails: targetEmails,
                 subject,
                 body,
                 emailUser: state.settings.emailUser || '',
@@ -289,11 +300,14 @@ Shivam Gupta
             const data = await res.json();
             if (!res.ok && res.status !== 202) throw new Error(data.error || 'Server error');
 
+            const newSent = targetEmails.map(e => ({ email: e, subject: subject, sentAt: new Date().toISOString() }));
+            await storage.saveSentEmails([...sentHistory, ...newSent]);
+
             if (data.status === 'queued') {
-                progress.textContent = `✅ ${data.sent} email(s) queued for delivery! Check inbox in ~30 seconds.`;
+                progress.textContent = `✅ ${data.sent} email(s) queued for delivery! (Skipped ${skipped}).`;
                 showToast(`${data.sent} email(s) queued for delivery!`);
             } else {
-                progress.textContent = `✅ Done: ${data.sent} sent, ${data.failed} failed`;
+                progress.textContent = `✅ Done: ${data.sent} sent, ${data.failed} failed. (Skipped ${skipped}).`;
                 showToast(`Sent to ${data.sent} recipient(s)`);
             }
         } catch (e) {
@@ -302,6 +316,16 @@ Shivam Gupta
         }
     });
 
+
+    document.getElementById('btnDownloadHistory').addEventListener('click', async () => {
+        const sentHistory = await storage.loadSentEmails();
+        if (sentHistory.length === 0) return showToast('No email history found.');
+        
+        const blob = new Blob([JSON.stringify(sentHistory, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        chrome.downloads.download({ url, filename: `sent_emails_history_${new Date().toISOString().slice(0, 10)}.json` });
+        showToast('Downloaded Email History');
+    });
 
     document.getElementById('btnPrev').addEventListener('click', () => {
         if (state.page > 1) { state.page--; render(); }
