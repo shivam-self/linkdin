@@ -32,15 +32,14 @@ export default async function handler(req, res) {
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     pool: true,
-    maxConnections: 1,
+    maxConnections: 5,
     auth: {
       user: user,
       pass: pass,
     },
   });
 
-  const results = [];
-  for (const email of emails) {
+  const results = await Promise.all(emails.map(async (email) => {
     try {
       await transporter.sendMail({
         from: user,
@@ -48,11 +47,11 @@ export default async function handler(req, res) {
         subject,
         text: body,
       });
-      results.push({ email, status: 'sent' });
+      return { email, status: 'sent' };
     } catch (err) {
-      results.push({ email, status: 'failed', error: err.message });
+      return { email, status: 'failed', error: err.message };
     }
-  }
+  }));
 
   const sent = results.filter(r => r.status === 'sent').length;
   const failed = results.filter(r => r.status === 'failed').length;
