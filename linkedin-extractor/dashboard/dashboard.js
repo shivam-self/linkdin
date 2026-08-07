@@ -269,6 +269,11 @@ Shivam Gupta
         progress.textContent = `⏳ Sending via ${serverUrl} ...`;
 
         try {
+            let endpoint = serverUrl.replace(/\/$/, '');
+            if (!endpoint.endsWith('/send-emails') && !endpoint.endsWith('/api/send-emails')) {
+                endpoint += '/api/send-emails';
+            }
+            
             const payload = {
                 emails: allEmails,
                 subject,
@@ -276,7 +281,7 @@ Shivam Gupta
                 emailUser: state.settings.emailUser || '',
                 emailPass: state.settings.emailPass || ''
             };
-            const res = await fetch(`${serverUrl}/send-emails`, {
+            const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

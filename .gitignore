@@ -4,3 +4,4 @@ mailer/results.json
 mailer/recipients.json
 mailer/package-lock.json
 sent_emails.json
+.vercel
