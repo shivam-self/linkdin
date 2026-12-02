@@ -291,3 +291,16 @@ pre { white-space: pre-wrap; margin-top: 15px; font-family: inherit; font-size: 
 
 
 
+
+.queue-overview { margin: 16px 20px; padding: 18px; background: #1c1c1c; border: 1px solid #374151; border-radius: 10px; }
+.queue-overview-heading { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+.queue-overview h2 { margin: 0; font-size: 18px; }
+#queueOverviewStatus { color: #38bdf8; }
+.queue-overview-counts { display: flex; flex-wrap: wrap; gap: 24px; margin: 18px 0; }
+.queue-overview-counts strong { display: block; font-size: 26px; color: #e5e7eb; }
+.queue-overview-counts span, .queue-overview p { color: #aaa; font-size: 13px; }
+.queue-overview-actions { display: flex; gap: 8px; margin: 12px 0; }
+.queue-overview [hidden] { display: none; }
+.queue-overview summary { cursor: pointer; color: #38bdf8; }
+#queueOverviewRecipients { max-height: 240px; overflow: auto; padding-left: 24px; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+.queue-overview .queue-overview-error { color: #fbbf24; }

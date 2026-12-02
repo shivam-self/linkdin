@@ -767,7 +767,42 @@ Shivam Gupta
         await queueCommand('start', { emails, subject, body, endpoint,
             delaySec: Math.max(30, Number(document.getElementById('emailDelaySec').value) || 30) });
     });
+    document.getElementById('btnOverviewPause').addEventListener('click', () => queueCommand('pause'));
+    document.getElementById('btnOverviewStop').addEventListener('click', () => queueCommand('stop'));
+    function renderQueueOverview(q) {
+        const total = q?.emails.length || 0;
+        const pending = Math.max(0, total - (q?.index || 0));
+        const sending = q?.inFlight && pending ? 1 : 0;
+        const active = pending > 0;
+        const text = (id, value) => { document.getElementById(id).textContent = value; };
+        text('queueOverviewWaiting', pending - sending);
+        text('queueOverviewSending', sending);
+        text('queueOverviewSent', q?.sent || 0);
+        text('queueOverviewFailed', q?.failed || 0);
+        text('queueOverviewTotal', total);
+        text('queueOverviewPending', pending);
+        text('queueOverviewStatus', !q ? 'No active queue' : !active ? 'Completed' : q.paused ? 'Paused' : sending ? 'Sending' : 'Scheduled');
+        text('queueOverviewNext', !q ? 'Add emails using Send Email to start a queue.' : !active
+            ? 'Queue finished. Failed or unconfirmed emails need review before retrying.' : q.paused
+            ? 'Delivery is paused. Resume when ready.' : sending
+            ? 'Sending to ' + q.emails[q.index] : 'Next attempt: ' + new Date(q.nextAttemptAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST. Delivery Mon–Fri, 9 AM–6 PM.');
+        const error = document.getElementById('queueOverviewError');
+        error.textContent = q?.error || '';
+        error.hidden = !q?.error;
+        for (const id of ['btnOverviewPause', 'btnOverviewStop']) document.getElementById(id).hidden = !active;
+        text('btnOverviewPause', q?.paused ? 'Resume' : 'Pause');
+        text('queueOverviewSubject', q ? 'Subject: ' + q.subject : '');
+        const list = document.getElementById('queueOverviewRecipients');
+        list.replaceChildren();
+        for (let i = q?.index || 0; i < Math.min(total, (q?.index || 0) + 100); i++) {
+            const item = document.createElement('li');
+            item.textContent = q.emails[i] + (i === q.index && sending ? ' — sending' : '');
+            list.appendChild(item);
+        }
+        text('queueOverviewMore', pending > 100 ? 'Showing the next 100 of ' + pending + ' pending recipients.' : '');
+    }
     function renderPersistentQueue(q) {
+        renderQueueOverview(q);
         const running = !!q && q.index < q.emails.length;
         activeEmailQueue = q ? { ...q, running } : null;
         document.getElementById('emailProgressCard').style.display = q ? 'block' : 'none';

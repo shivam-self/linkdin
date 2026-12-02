@@ -24,6 +24,32 @@
         <!-- populated dynamically -->
     </div>
 
+    <section class="queue-overview" aria-labelledby="queueOverviewTitle">
+        <div class="queue-overview-heading">
+            <h2 id="queueOverviewTitle">Email Queue</h2>
+            <span id="queueOverviewStatus" role="status">No active queue</span>
+        </div>
+        <div class="queue-overview-counts">
+            <div><strong id="queueOverviewWaiting">0</strong><span>Waiting</span></div>
+            <div><strong id="queueOverviewSending">0</strong><span>Sending</span></div>
+            <div><strong id="queueOverviewSent">0</strong><span>Sent</span></div>
+            <div><strong id="queueOverviewFailed">0</strong><span>Failed / unconfirmed</span></div>
+            <div><strong id="queueOverviewTotal">0</strong><span>Total</span></div>
+        </div>
+        <p id="queueOverviewNext">Add emails using Send Email to start a queue.</p>
+        <p id="queueOverviewError" class="queue-overview-error" hidden></p>
+        <div class="queue-overview-actions">
+            <button id="btnOverviewPause" hidden>Pause</button>
+            <button id="btnOverviewStop" hidden>Stop queue</button>
+        </div>
+        <details id="queueOverviewDetails">
+            <summary>View pending recipients (<span id="queueOverviewPending">0</span>)</summary>
+            <p id="queueOverviewSubject"></p>
+            <ol id="queueOverviewRecipients"></ol>
+            <p id="queueOverviewMore"></p>
+        </details>
+    </section>
+
     <div class="toolbar">
         <input type="text" id="searchInput" placeholder="Search companies, roles, tags, emails..." style="min-width: 200px;">
         
