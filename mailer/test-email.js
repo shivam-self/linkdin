@@ -1,3 +1,4 @@
+import { assertSendWindow } from '../linkedin-extractor/core/send-schedule.js';
 import dotenv from 'dotenv';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -47,6 +48,7 @@ async function testEmail() {
 
   console.log('2. Attempting to send a test email...');
   try {
+    assertSendWindow();
     const info = await transporter.sendMail({
       from: process.env.EMAIL_USER,
       to: process.env.EMAIL_USER, // send to self for testing

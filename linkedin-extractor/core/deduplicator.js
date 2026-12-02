@@ -22,6 +22,13 @@ export async function deduplicate(posts, context) {
     const retentionHours = context.settings ? context.settings.retentionHours : 24;
     const expiresAt = new Date(Date.now() + retentionHours * 60 * 60 * 1000).toISOString();
     const nowStr = new Date().toISOString();
+    const batchId = `batch_${Date.now()}`;
+    const batchTime = nowStr;
+
+    // Mark previous jobs as not latest batch
+    existingJobs.forEach(job => {
+        job.isLatestBatch = false;
+    });
 
     const updatedIds = new Set();
     const newJobs = [];
@@ -62,6 +69,7 @@ export async function deduplicate(posts, context) {
             updatedIds.add(existing.id);
             existing.lastSeenAt = nowStr;
             existing.expiresAt = expiresAt;
+            existing.lastUpdatedBatchId = batchId;
 
             if (post.company && post.company !== 'Unknown') existing.company = post.company;
             if (post.role && post.role !== 'Unknown') existing.role = post.role;
@@ -90,7 +98,10 @@ export async function deduplicate(posts, context) {
                 hash,
                 createdAt: nowStr,
                 lastSeenAt: nowStr,
-                expiresAt
+                expiresAt,
+                batchId,
+                batchTime,
+                isLatestBatch: true
             };
             newJobs.push(newJob);
         }
@@ -99,6 +110,10 @@ export async function deduplicate(posts, context) {
     for (const job of newJobs) {
         (job.emails || []).forEach(email => existingByEmail.set(email.toLowerCase(), job));
         (job.phones || []).forEach(phone => existingByPhone.set(phone, job));
+    }
+
+    if (newJobs.length > 0) {
+        await storage.saveLatestBatchId(batchId);
     }
 
     const allJobs = existingJobs.map(job => {

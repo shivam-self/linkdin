@@ -82,3 +82,17 @@ Set the email server URL in the CRM dashboard settings to your Vercel URL.
 - The `.env` file with credentials is gitignored
 - Email recipient data is not tracked in git
 # cromer-extention
+
+## Scheduled email queue
+
+Dashboard sends are persisted in extension local storage and delivered Monday–Friday, 09:00 inclusive to 18:00 exclusive in Asia/Kolkata. Night and weekend submissions wait for the next weekday at 09:00. Reload the extension after updating to grant the alarms permission, and restart/redeploy the mail API to enable its delivery guard.
+
+The Manifest V3 background worker uses one scheduled alarm and one recipient per wake-up (minimum 30 seconds between attempts). There is no idle polling, and the dashboard need not stay open. Arc must be running; after reopening, pending work resumes in the next permitted window. Sleeping/offline computers can delay delivery. The local SMTP server must also be running, or configure the deployed API URL. No cloud cron or paid queue service is required.
+
+Pause/resume and stop controls persist across dashboard reloads. Sent history updates only after explicit server confirmation. Failed or interrupted requests are not automatically retried because SMTP may already have delivered them; check Sent mail before manually retrying. Stopping does not recall a message already in flight. The backend and CLI also enforce the same hours; direct API/CLI calls outside them are rejected rather than queued. Submit through the dashboard for deferred delivery. Existing server recipient deduplication still applies.
+
+The worker reads only queue, settings and sent history; it does not load the scraper or Excel library. Queue credentials are read from existing settings at send time. Browser storage quotas still apply to very large queues/history.
+
+Run scheduler regression checks with `npm test`. Browser scheduling follows the [Chrome alarms API](https://developer.chrome.com/docs/extensions/reference/api/alarms). Actual browser/SMTP delivery should be checked after reloading; automated checks use a mocked browser and never send real mail.
+
+A lightweight recovery alarm checks for a missing delivery alarm every 3 hours while the browser is running. It restores pending queue scheduling without changing the delivery window or per-email delay.

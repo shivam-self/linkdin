@@ -15,12 +15,18 @@
         </div>
     </header>
 
+    <div class="tabs">
+        <button id="tabPresent" class="tab-btn active">Present Applications</button>
+        <button id="tabPast" class="tab-btn">Past Applications</button>
+    </div>
+
     <div class="metrics-container" id="metricsCards">
         <!-- populated dynamically -->
     </div>
 
     <div class="toolbar">
-        <input type="text" id="searchInput" placeholder="Search companies, roles, tags, etc...">
+        <input type="text" id="searchInput" placeholder="Search companies, roles, tags, emails..." style="min-width: 200px;">
+        
         <div class="sort-controls">
             <label>Sort:</label>
             <select id="sortSelect">
@@ -29,13 +35,49 @@
                 <option value="company">Company (A-Z)</option>
             </select>
         </div>
+
+        <div class="sort-controls">
+            <label>Batch:</label>
+            <select id="batchFilter" title="Filter by Extraction Batch">
+                <option value="all">All Batches</option>
+                <option value="latest">⚡ Latest Fetch Only</option>
+                <option value="previous">Previous Batches</option>
+            </select>
+        </div>
+
+        <div class="sort-controls">
+            <label>Sends:</label>
+            <select id="sendCountFilter" title="Filter by Send Count">
+                <option value="all">All Status</option>
+                <option value="never">Never Sent (0/3)</option>
+                <option value="sent">Sent (1-2 times)</option>
+                <option value="max">Max Reached (3/3)</option>
+            </select>
+        </div>
+
+        <div class="sort-controls">
+            <label>Date:</label>
+            <select id="dateFilter" title="Filter by Extraction / Job Date">
+                <option value="all">All Dates</option>
+                <option value="today">📅 Full Day (Today)</option>
+                <option value="2days">🗓️ Last 2 Days</option>
+                <option value="3days">🗓️ Last 3 Days</option>
+                <option value="4days">🗓️ Last 4 Days</option>
+                <optgroup label="Specific Same-Date Batches" id="dateFilterSpecificGroup">
+                </optgroup>
+            </select>
+        </div>
+
         <div class="bulk-actions">
+            <button id="btnSelectLatestBatch" style="background: linear-gradient(135deg, #0284c7, #0369a1); font-weight:600;" title="Select only the newly fetched batch">⚡ Select Latest Fetch</button>
+            <button id="btnSelectToday" style="background: linear-gradient(135deg, #0d9488, #0f766e); font-weight:600;" title="Select only posts from today (full day)">📅 Select Today</button>
             <button id="btnExportSelected">Export Selected</button>
             <button id="btnCopyEmails">Copy Emails</button>
             <button id="btnSendN8n">Send to n8n</button>
-            <button id="btnSendEmail">Send Email</button>
-            <button id="btnDownloadHistory" style="background:#0284c7;">Download History</button>
-            <button id="btnMergeDuplicates" style="background:#f59e0b;">Merge Duplicates</button>
+            <button id="btnSendEmail" style="background: #25D366; font-weight: 600;">✉️ Send Email</button>
+            <button id="btnViewHistory" style="background: linear-gradient(135deg, #8b5cf6, #6366f1); font-weight:600;">📜 Email History</button>
+            <button id="btnMergeDuplicates" style="background:#f59e0b;">Merge Dups</button>
+            <button id="btnClearAllJobs" style="background:#27272a; color:#f87171; border: 1px solid #52525b;" title="Clear all posts from storage">🗑️ Clear Posts</button>
         </div>
     </div>
 
@@ -44,9 +86,11 @@
             <thead>
                 <tr>
                     <th><input type="checkbox" id="selectAll"></th>
+                    <th>Date</th>
                     <th>Company</th>
                     <th>Role</th>
-                    <th>Emails</th>
+                    <th>Emails & Send Count</th>
+                    <th>Batch</th>
                     <th>Phones</th>
                     <th>Links</th>
                     <th>Payout</th>
@@ -115,10 +159,83 @@
 
     <!-- Send Email Modal -->
     <div id="sendEmailModal" class="modal hidden">
-        <div class="modal-content">
+        <div class="modal-content" style="max-width: 680px; width: 92%;">
             <span class="close-modal" id="closeSendEmail">&times;</span>
-            <h2>Send Email to All Contacts</h2>
-            <p style="margin: 10px 0; color: #aaa;" id="emailCount"></p>
+            <h2 style="margin-bottom:4px;">✉️ Send Email to Contacts</h2>
+            <p style="margin: 0 0 12px 0; color: #aaa; font-size: 13px;" id="emailCount"></p>
+
+            <!-- ─── Date-Wise & Scope Options ───────────────────────────── -->
+            <div class="send-scope-container">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#38bdf8;">📅 Choose Emails by Date & Scope:</span>
+                    <span id="scopeSummaryBadge" class="scope-summary-badge">Loading...</span>
+                </div>
+
+                <!-- Scope Pills / Buttons -->
+                <div class="scope-options-grid">
+                    <button type="button" class="scope-btn active" data-scope="all" id="scopeBtnAll" title="Total mail from all dates">
+                        <span class="scope-btn-title">🌐 1. Fully</span>
+                        <span class="scope-btn-sub">Total Mail</span>
+                    </button>
+                    <button type="button" class="scope-btn" data-scope="today" id="scopeBtnToday" title="All emails from full day (Today)">
+                        <span class="scope-btn-title">📅 2. Full Day</span>
+                        <span class="scope-btn-sub">Today</span>
+                    </button>
+                    <button type="button" class="scope-btn" data-scope="2days" id="scopeBtn2Days" title="Emails from last 2 days">
+                        <span class="scope-btn-title">🗓️ 3. 2 Day</span>
+                        <span class="scope-btn-sub">Last 2 Days</span>
+                    </button>
+                    <button type="button" class="scope-btn" data-scope="3days" id="scopeBtn3Days" title="Emails from last 3 days">
+                        <span class="scope-btn-title">🗓️ 4. 3 Day</span>
+                        <span class="scope-btn-sub">Last 3 Days</span>
+                    </button>
+                    <button type="button" class="scope-btn" data-scope="4days" id="scopeBtn4Days" title="Emails from last 4 days">
+                        <span class="scope-btn-title">🗓️ 5. 4th Day</span>
+                        <span class="scope-btn-sub">Last 4 Days</span>
+                    </button>
+                    <button type="button" class="scope-btn" data-scope="custom" id="scopeBtnCustom" title="Select specific day / date">
+                        <span class="scope-btn-title">📆 Day-Wise</span>
+                        <span class="scope-btn-sub">Select Date ▾</span>
+                    </button>
+                </div>
+
+                <!-- Day-Wise Specific Date Picker Row (shown when Day-Wise is chosen) -->
+                <div id="dayWiseSelectorRow" style="display:none; align-items:center; gap:8px; margin-bottom:10px; background:#222; padding:8px 12px; border-radius:6px; border:1px solid #383838;">
+                    <label style="font-size:12px; color:#aaa; white-space:nowrap;">Select Specific Day:</label>
+                    <select id="modalDayWiseSelect" style="flex:1; padding:6px 10px; border-radius:4px; border:1px solid #444; background:#181818; color:#fff; font-size:13px;">
+                        <option value="">-- Choose Day / Date --</option>
+                    </select>
+                </div>
+
+                <!-- Quantity / Max limit input for 'fully (total mail) you want to send' -->
+                <div class="scope-qty-row">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="color:#aaa; font-size:12px;">Send Quantity:</span>
+                        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:#fff; font-size:12px;">
+                            <input type="radio" name="sendQuantityMode" value="all" id="qtyModeAll" checked>
+                            <span>Send All (<span id="scopeTotalQty">0</span>)</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:#fff; font-size:12px; margin-left:6px;">
+                            <input type="radio" name="sendQuantityMode" value="custom" id="qtyModeCustom">
+                            <span>Limit first:</span>
+                        </label>
+                        <input type="number" id="sendQuantityLimit" min="1" max="5000" value="50" style="width:65px; padding:3px 6px; border-radius:4px; border:1px solid #444; background:#181818; color:#fff; font-size:12px; text-align:center;" disabled>
+                        <span style="font-size:12px; color:#aaa;">emails</span>
+                    </div>
+                    <div id="selectedScopeCountsText" style="color:#10b981; font-weight:600; font-size:12px;">0 ready to send</div>
+                </div>
+
+                <!-- Same-Date Email Breakdown Badges -->
+                <div id="sameDateBreakdownContainer" style="margin-top:8px;">
+                    <div style="font-size:11px; color:#888; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span>Same-Date Email Distribution:</span>
+                        <span id="dateBreakdownCount" style="color:#aaa;">0 dates</span>
+                    </div>
+                    <div id="sameDateChips" class="same-date-chips-wrap">
+                        <!-- Chips inserted dynamically e.g. [📅 2026-10-21: 15 emails] -->
+                    </div>
+                </div>
+            </div>
 
             <!-- Auto-Fill Buttons -->
             <div style="margin-bottom:12px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -151,11 +268,123 @@
             </div>
 
             <input type="text" id="emailSubject" placeholder="Subject" style="width:100%;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;margin-bottom:10px;">
-            <textarea id="emailBody" placeholder="Message body..." style="width:100%;height:200px;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;resize:vertical;font-family:inherit;"></textarea>
-            <div style="margin-top:10px;text-align:right;">
-                <button id="btnSendEmailsSubmit" style="background:#25D366;">Send to All</button>
+            <textarea id="emailBody" placeholder="Message body..." style="width:100%;height:180px;padding:10px;border-radius:4px;border:1px solid #333;background:#252525;color:#fff;resize:vertical;font-family:inherit;"></textarea>
+
+            <p style="color:#aaa;font-size:13px">Delivery: Mon–Fri, 9 AM–6 PM IST. Nights/weekends wait automatically. Keep Arc and your mail server running. Minimum delay: 30 seconds; browser wake-ups may be later.</p>
+            <!-- Queue Delay Config Row -->
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; margin-bottom:12px; background:#181818; padding:8px 14px; border-radius:6px; border:1px solid #333;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:13px; color:#ccc;">⏱ Delay between emails:</span>
+                    <input type="number" id="emailDelaySec" value="30" min="30" max="3600" step="1" style="width:60px; padding:4px 8px; border-radius:4px; border:1px solid #444; background:#252525; color:#fff; font-size:13px; text-align:center;">
+                    <span style="font-size:12px; color:#888;">seconds</span>
+                </div>
+                <div style="font-size:12px; color:#aaa;" id="queueEstTime">Est: ~0m</div>
             </div>
+
+            <!-- Queue Control Buttons -->
+            <div style="display:flex; gap:10px; justify-content:flex-end; align-items:center; margin-top:10px;">
+                <button id="btnPauseResumeEmailQueue" style="display:none; background:#f59e0b; color:#fff; font-weight:600; padding:8px 16px; border-radius:4px; border:none; cursor:pointer;">⏸ Pause</button>
+                <button id="btnStopEmailQueue" style="display:none; background:#ef4444; color:#fff; font-weight:600; padding:8px 16px; border-radius:4px; border:none; cursor:pointer;">⏹ Stop</button>
+                <button id="btnSendEmailsSubmit" style="background:#25D366; font-weight:600; padding:8px 18px; border-radius:4px; border:none; color:#fff; cursor:pointer;">🚀 Start Sending Queue</button>
+            </div>
+
+            <!-- Live Progress Card -->
+            <div id="emailProgressCard" style="display:none; margin-top:14px; background:#181818; border:1px solid #333; border-radius:8px; padding:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div style="font-size:13px; font-weight:600; color:#fff; display:flex; align-items:center; gap:8px;" id="queueStatusTitle">
+                        <span class="queue-spinner" id="queueSpinner"></span>
+                        <span>📨 Queue Running</span>
+                    </div>
+                    <div style="font-size:13px; font-weight:bold; color:#38bdf8;" id="queuePercent">0%</div>
+                </div>
+                
+                <div style="background:#262626; border-radius:6px; height:10px; overflow:hidden; border:1px solid #383838; margin-bottom:12px;">
+                    <div id="queueProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0A66C2, #10b981); transition:width 0.3s ease;"></div>
+                </div>
+
+                <!-- Metrics grid -->
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:12px; text-align:center;">
+                    <div style="background:#222; padding:6px; border-radius:4px; border:1px solid #333;">
+                        <div style="font-size:11px; color:#888;">Total</div>
+                        <div style="font-size:15px; font-weight:bold; color:#fff;" id="metricQueueTotal">0</div>
+                    </div>
+                    <div style="background:#222; padding:6px; border-radius:4px; border:1px solid #333;">
+                        <div style="font-size:11px; color:#10b981;">Sent</div>
+                        <div style="font-size:15px; font-weight:bold; color:#10b981;" id="metricQueueSent">0</div>
+                    </div>
+                    <div style="background:#222; padding:6px; border-radius:4px; border:1px solid #333;">
+                        <div style="font-size:11px; color:#ef4444;">Failed</div>
+                        <div style="font-size:15px; font-weight:bold; color:#ef4444;" id="metricQueueFailed">0</div>
+                    </div>
+                    <div style="background:#222; padding:6px; border-radius:4px; border:1px solid #333;">
+                        <div style="font-size:11px; color:#38bdf8;">Remaining</div>
+                        <div style="font-size:15px; font-weight:bold; color:#38bdf8;" id="metricQueueLeft">0</div>
+                    </div>
+                </div>
+
+                <!-- Current step info -->
+                <div id="queueCurrentStep" style="font-size:12px; color:#e0e0e0; margin-bottom:8px; min-height:18px;">
+                    <span id="queueStepText">Preparing queue...</span>
+                </div>
+
+                <!-- Live mini-log -->
+                <div id="queueMiniLog" style="max-height:110px; overflow-y:auto; background:#111; border-radius:4px; padding:6px 10px; font-family:monospace; font-size:11px; color:#aaa; border:1px solid #2a2a2a; display:flex; flex-direction:column-reverse; gap:3px;">
+                </div>
+            </div>
+
             <div id="emailProgress" style="margin-top:10px;color:#aaa;font-size:14px;"></div>
+        </div>
+    </div>
+
+    <!-- Email History Modal -->
+    <div id="emailHistoryModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 900px; width: 95%; max-height: 85vh;">
+            <span class="close-modal" id="closeEmailHistory">&times;</span>
+            <h2 style="margin-bottom: 4px;">📜 Sent Emails History</h2>
+            <p style="margin: 0 0 14px 0; color: #aaa; font-size: 13px;">Complete record of all emails sent, delivery counts, and timestamps</p>
+
+            <!-- History Metrics Cards -->
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;">
+                <div style="background:#242424; padding:12px; border-radius:6px; border:1px solid #333; text-align:center;">
+                    <div style="font-size:12px; color:#888;">Total Emails Sent</div>
+                    <div style="font-size:22px; font-weight:bold; color:#fff;" id="histMetricTotal">0</div>
+                </div>
+                <div style="background:#242424; padding:12px; border-radius:6px; border:1px solid #333; text-align:center;">
+                    <div style="font-size:12px; color:#38bdf8;">Unique Recipients</div>
+                    <div style="font-size:22px; font-weight:bold; color:#38bdf8;" id="histMetricUnique">0</div>
+                </div>
+                <div style="background:#242424; padding:12px; border-radius:6px; border:1px solid #333; text-align:center;">
+                    <div style="font-size:12px; color:#f87171;">Max Reached (3/3)</div>
+                    <div style="font-size:22px; font-weight:bold; color:#f87171;" id="histMetricMaxed">0</div>
+                </div>
+            </div>
+
+            <!-- History Toolbar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                <input type="text" id="histSearchInput" placeholder="Search email, subject, date..." style="flex:1; min-width:220px; padding:8px 12px; border-radius:4px; border:1px solid #333; background:#252525; color:#fff; font-size:13px;">
+                <div style="display:flex; gap:8px;">
+                    <button id="btnHistExportCSV" style="background:#0284c7; padding:7px 14px; font-size:13px; font-weight:600;">📥 Export CSV</button>
+                    <button id="btnHistExportJSON" style="background:#4b5563; padding:7px 14px; font-size:13px;">📥 Export JSON</button>
+                    <button id="btnHistClear" style="background:#dc2626; padding:7px 14px; font-size:13px;" title="Clear email send history">🗑️ Clear History</button>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div style="max-height: 380px; overflow-y: auto; border: 1px solid #333; border-radius: 6px; background:#181818;">
+                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                    <thead>
+                        <tr style="position:sticky; top:0; background:#252525; z-index:1;">
+                            <th style="padding:10px; text-align:left; border-bottom:1px solid #333;">Recipient Email</th>
+                            <th style="padding:10px; text-align:center; border-bottom:1px solid #333; width:110px;">Times Sent</th>
+                            <th style="padding:10px; text-align:left; border-bottom:1px solid #333;">Last Sent Date & Time</th>
+                            <th style="padding:10px; text-align:left; border-bottom:1px solid #333;">Subject</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histTableBody">
+                        <!-- populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

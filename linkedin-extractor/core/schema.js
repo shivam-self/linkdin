@@ -19,16 +19,22 @@ export const JobSchema = {
     status: "New",
     notes: "",
     sentToN8n: false,
-    emailSent: false
+    emailSent: false,
+    batchId: "",
+    batchTime: "",
+    isLatestBatch: true,
+    sendCount: 0
 };
 
 export const RootSchema = {
     jobs: [],
     sentEmails: [],
+    latestBatchId: "",
     settings: {
         webhook: "",
         emailServerUrl: "http://localhost:3457",
-        retentionHours: 24
+        retentionHours: 720,
+        maxEmailSends: 3
     },
     stats: {
         lastExtract: "",

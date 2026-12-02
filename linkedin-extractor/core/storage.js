@@ -40,10 +40,30 @@ export const storage = {
     async saveSentEmails(sentEmails) {
         await chrome.storage.local.set({ sentEmails });
     },
+    async loadLatestBatchId() {
+        const data = await chrome.storage.local.get('latestBatchId');
+        return data.latestBatchId || '';
+    },
+    async saveLatestBatchId(latestBatchId) {
+        await chrome.storage.local.set({ latestBatchId });
+    },
+    async clearJobs() {
+        await chrome.storage.local.set({ jobs: [] });
+    },
+    async clearSentEmails() {
+        await chrome.storage.local.set({ sentEmails: [] });
+    },
     async cleanup() {
         const data = await this.loadAll();
         const now = Date.now();
-        data.jobs = data.jobs.filter(job => new Date(job.expiresAt).getTime() > now);
+        const retentionHours = data.settings?.retentionHours || 720;
+        const retentionMs = retentionHours * 60 * 60 * 1000;
+        data.jobs = (data.jobs || []).filter(job => {
+            if (!job.expiresAt) return true;
+            const created = job.createdAt ? new Date(job.createdAt).getTime() : 0;
+            if (created && (now - created) < retentionMs) return true;
+            return new Date(job.expiresAt).getTime() > now;
+        });
         await this.saveAll(data);
     }
 };

@@ -1,3 +1,4 @@
+import { assertSendWindow } from '../linkedin-extractor/core/send-schedule.js';
 import dotenv from 'dotenv';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -101,7 +102,7 @@ if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
 
 log('INFO', 'Starting email server', {
   EMAIL_USER: process.env.EMAIL_USER,
-  EMAIL_PASS: process.env.EMAIL_PASS ? `${process.env.EMAIL_PASS.substring(0, 4)}****` : 'NOT SET',
+  credentialsConfigured: Boolean(process.env.EMAIL_PASS),
 });
 
 // ─── Nodemailer Transporter ───────────────────────────────────────────────
@@ -146,8 +147,11 @@ async function sendEmail({ to, subject, text, from, user, pass }) {
   });
 
   const fromAddr = from || authUser;
-  const info = await localTransporter.sendMail({ from: fromAddr, to, subject, text });
-  return { messageId: info.messageId, response: info.response };
+  try {
+    assertSendWindow();
+    const info = await localTransporter.sendMail({ from: fromAddr, to, subject, text });
+    return { messageId: info.messageId, response: info.response };
+  } finally { localTransporter.close(); }
 }
 
 // ─── Routes ───────────────────────────────────────────────────────────────
@@ -269,6 +273,9 @@ app.get('/stats', (req, res) => {
 
 // ─── Send Emails ──────────────────────────────────────────────────────────
 app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
+  try { assertSendWindow(); } catch (error) {
+    return res.status(409).json({ error: error.message, code: error.code, nextAttemptAt: error.nextAttemptAt });
+  }
   const { emails, categories, subject, body, emailUser, emailPass } = req.body;
 
   if (!subject || !body) {
@@ -307,6 +314,34 @@ app.post(['/send-emails', '/api/send-emails'], async (req, res) => {
   const labelPrefix = buildSubjectLabel(matchedCategories);
   const finalSubject = labelPrefix + subject;
   const total = targetEmails.length;
+
+  // If client requested sync send (Queue mode) or single email
+  if (req.body.sync || total === 1) {
+    const email = targetEmails[0];
+    log('INFO', `[Queue Sync] Sending to: ${email}`);
+    try {
+      const info = await sendEmail({ to: email, subject: finalSubject, text: body, user: emailUser, pass: emailPass });
+      log('OK', `Sent to ${email}`, { messageId: info.messageId });
+      sentEmailsMap[email] = new Date().toISOString();
+      writeSentEmails(sentEmailsMap);
+      return res.json({
+        status: 'sent',
+        sent: 1,
+        failed: 0,
+        results: [{ email, status: 'sent', messageId: info.messageId }]
+      });
+    } catch (err) {
+      log('ERROR', `Failed to send to ${email}`, { error: err.message, code: err.code });
+      return res.status(500).json({
+        status: 'failed',
+        sent: 0,
+        failed: 1,
+        error: err.message,
+        code: err.code,
+        results: [{ email, status: 'failed', error: err.message }]
+      });
+    }
+  }
 
   log('INFO', `Queuing ${total} emails`, { subject: finalSubject, recipients: targetEmails });
 
